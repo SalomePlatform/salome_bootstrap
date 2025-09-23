@@ -216,14 +216,15 @@ def foreGround(args, ior_fakens_filename):
     nbtot = 200
     nb = 0
     if ior_fakens_filename is None:
-        logger.warn("No file set to host IOR of the fake naming server")
+        logger.warning("No file set to host IOR of the fake naming server")
         return
     if not os.path.exists(ior_fakens_filename):
-        logger.warn("No file {} set to host IOR of the fake naming server does not exit !")
+        logger.warning("No file {} set to host IOR of the fake naming server does not exit !")
         return
     import CORBA
-    #import Engines
-    #import SALOME
+    # do not comment following lines to downcast safely orb.string_to_object(ior_fakens.Resolve("/Kernel/Session").decode())
+    import Engines
+    import SALOME
     from time import sleep
     orb = CORBA.ORB_init([''], CORBA.ORB_ID)
     ior_fakens = None
@@ -247,6 +248,11 @@ def foreGround(args, ior_fakens_filename):
         logger.debug("Unfortunately Session not found into {} : Sleep and retry. {}/{}".format(ior_fakens_filename,nb,nbtot))
         if nb == nbtot:
             break
+
+    if session is None:
+        logger.debug("Couldn't find /Kernel/Session in the child process. Return.")
+        return
+
     nb = 0
     # --
     # Wait until gui is arrived
@@ -270,6 +276,7 @@ def foreGround(args, ior_fakens_filename):
         pass
     # --
     if not gui_detected:
+        logger.debug("Couldn't find active GUI in the current session. Return.")
         return
     # --
     from salome_utils import getPortNumber
