@@ -455,8 +455,8 @@ def verbose():
 
     :return current verbosity level
     """
-    from .KernelBasis import VerbosityActivated
-    return VerbosityActivated()
+    import KernelBasis
+    return KernelBasis.VerbosityActivated()
 
 # --
 
@@ -467,8 +467,8 @@ def setVerbose(status):
     :param status : verbosity status
     :type status: bool
     """
-    from .KernelBasis import SetVerbosityActivated
-    return SetVerbosityActivated( status )
+    import KernelBasis
+    return KernelBasis.SetVerbosityActivated( status )
 
 # --
 
@@ -489,8 +489,8 @@ def verboseLevel():
 
     :return current verbosity level
     """
-    from .KernelBasis import VerbosityLevel
-    return KernelLogLevelToLogging[ VerbosityLevel() ]
+    import KernelBasis
+    return KernelLogLevelToLogging[ KernelBasis.VerbosityLevel() ]
 
 def setVerboseLevel(level):
     """
@@ -498,8 +498,8 @@ def setVerboseLevel(level):
     The function `verboseLevel()` can be used to get current verbosity level.
     :param level : verbosity level
     """
-    from .KernelBasis import SetVerbosityLevel
-    SetVerbosityLevel(LoggingToKernelLogLevel[ level ])
+    import KernelBasis
+    KernelBasis.SetVerbosityLevel(LoggingToKernelLogLevel[ level ])
 
 # --
 

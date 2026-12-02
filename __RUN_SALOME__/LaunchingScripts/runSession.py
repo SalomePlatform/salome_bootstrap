@@ -24,12 +24,12 @@
 import os
 import sys
 from optparse import OptionParser
-from .NSparam_impl import getNSparams
+from NSparam import getNSparams
 import socket
 import subprocess
 import re
-from .salomeContextUtils import getScriptsAndArgs, formatScriptsAndArgs, getShortAndExtraArgs
-from .salome_utils import getUserName, getShortHostName
+from salomeContextUtils import getScriptsAndArgs, formatScriptsAndArgs, getShortAndExtraArgs
+from salome_utils import getUserName, getShortHostName
 
 # Use to display newlines (\n) in epilog
 class MyParser(OptionParser):
