@@ -23,16 +23,10 @@ SET(BOOTSTRAP_SCRIPTS
   ${CMAKE_CURRENT_BINARY_DIR}/SalomeOnDemandTK/__init__.py
   SalomeOnDemandTK/extension_unpacker.py
   SalomeOnDemandTK/extension_query.py
-  SalomeOnDemandTK/extension_query_impl.py
   SalomeOnDemandTK/extension_remover.py
   SalomeOnDemandTK/extension_utilities.py
   )
 
-SET(SALOME_PKG_DRIVER
-  salome_pkg
-  salome_pkg_install.py
-  salome_pkg_remove.py
-)
-INSTALL(PROGRAMS ${SALOME_PKG_DRIVER}
+INSTALL(PROGRAMS salome_pkg 
         DESTINATION ${SALOME_BOOTSTRAP})
 INSTALL(FILES ${BOOTSTRAP_SCRIPTS} DESTINATION ${SALOME_BOOTSTRAP}/SalomeOnDemandTK)
