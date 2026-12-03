@@ -49,6 +49,7 @@ OPTION(SALOME_USE_64BIT_IDS "Size of IDs to refer cells and nodes. 32 bits when 
 
 # Required prerequisites
 # ======================
+INCLUDE(${CONFIGURATION_ROOT_DIR}/cmake/ConfigureRPath.cmake)
 FIND_PACKAGE(SalomePythonInterp REQUIRED)
 FIND_PACKAGE(SalomePThread REQUIRED)
 FIND_PACKAGE(SalomeCppUnit)
