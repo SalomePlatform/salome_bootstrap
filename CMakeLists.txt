@@ -49,7 +49,6 @@ OPTION(SALOME_USE_64BIT_IDS "Size of IDs to refer cells and nodes. 32 bits when 
 
 # Required prerequisites
 # ======================
-INCLUDE(${CONFIGURATION_ROOT_DIR}/cmake/ConfigureRPath.cmake)
 FIND_PACKAGE(SalomePythonInterp REQUIRED)
 FIND_PACKAGE(SalomePThread REQUIRED)
 FIND_PACKAGE(SalomeCppUnit)
@@ -159,6 +158,7 @@ install(DIRECTORY ${PROJECT_BINARY_DIR}/ext_mng DESTINATION ${CMAKE_INSTALL_PREF
 # The INSTALL_RPATH "$ORIGIN..." of the targets resolve nothing on macOS: dyld
 # does not know $ORIGIN (_KernelBasis.so: "Library not loaded: @rpath/libKERNELBasics.dylib").
 IF(APPLE)
+  INCLUDE(${CONFIGURATION_ROOT_DIR}/cmake/ConfigureRPath.cmake)
   CMAKE_POLICY(SET CMP0082 NEW)
   INCLUDE(${CONFIGURATION_ROOT_DIR}/cmake/ConfigureRPathPostEx.cmake)
   CONFIGURE_RPATH_POST_INSTALL("${ABS_APPLI_PATH}")
