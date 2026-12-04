@@ -309,7 +309,12 @@ LocalTraceBufferPool::LocalTraceBufferPool()
   int ret;
 #ifdef __APPLE__
   dispatch_semaphore_t* sem1 = &_freeBufferSemaphore, *sem2 = &_fullBufferSemaphore;
-  *sem1 = dispatch_semaphore_create(TRACE_BUFFER_SIZE);
+  // Created at 0 then signaled TRACE_BUFFER_SIZE times: libdispatch crashes
+  // ("Semaphore object deallocated while in use") when a semaphore is released
+  // with a value lower than its creation value, i.e. at exit if traces are pending.
+  *sem1 = dispatch_semaphore_create(0);
+  for (int i=0; i<TRACE_BUFFER_SIZE; i++)
+    dispatch_semaphore_signal(*sem1);
   *sem2 = dispatch_semaphore_create(0);
 #else
   ret=sem_init(&_freeBufferSemaphore, 0, TRACE_BUFFER_SIZE); // all buffer free
