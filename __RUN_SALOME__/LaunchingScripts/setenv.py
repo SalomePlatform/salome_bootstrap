@@ -91,6 +91,11 @@ def get_config(silent=False, exeName=None, keepEnvironment=True):
     modules_list = []
     if "modules" in args:
         modules_list += [a for a in args["modules"] if a.strip()]
+    # KERNEL must be last in the list to locate it at the first place in PATH
+    if args["gui"] :
+        modules_list[:0] = ["GUI"]
+    modules_list[:0] = ["KERNEL"]
+    modules_list.reverse()
 
     modules_root_dir = {}
 
