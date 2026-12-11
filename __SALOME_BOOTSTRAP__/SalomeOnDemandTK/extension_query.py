@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding:utf-8 -*-
-# Copyright (C) 2007-2025  CEA, EDF, OPEN CASCADE
+# Copyright (C) 2007-2026  CEA, EDF, OPEN CASCADE
 #
 # Copyright (C) 2003-2007  OPEN CASCADE, EADS/CCR, LIP6, CEA/DEN,
 # CEDRAT, EDF R&D, LEG, PRINCIPIA R&D, BUREAU VERITAS
@@ -39,7 +39,7 @@ import sys
 from traceback import format_exc
 
 from .extension_utilities import logger, \
-    SALOME_EXTDIR, DFILE_EXT, EXTDEPENDSON_KEY, EXTDESCR_KEY, EXTAUTHOR_KEY, EXTCOMPONENT_KEY, DFILES_DIR, EXTVERSION_KEY, \
+    SALOME_EXTDIR, DFILE_EXT, EXTDEPENDSON_KEY, EXTDESCR_KEY, EXTAUTHOR_KEY, EXTCOMPONENT_KEY, DFILES_DIR, EXTVERSION_KEY, EXTSUFFIX_KEY, \
     isvalid_dirname, find_salomexc, list_files_ext, read_salomexd, comp_interaction_treat
 
 
@@ -218,27 +218,10 @@ def ext_size_str(install_dir, salomex_name, format_in_bytes=False):
     logger.debug('The size of %s: %s', salomex_name, size_str)
     return size_str
 
-
-def dependency_tree(directory):
-    r"""
-    Create a dependency tree for all salome extensions
-    installed in the given directory.
-
-    Args:
-        directory - the given directory
-
-    Returns:
-        A dictionary like that for extensions A, B, C, D and E:
-          A
-         /|\
-        / B D
-        \/ \/
-        C   E
-
-        { 'A': ['B', 'C', 'D'], 'B': ['C', 'E'], 'C': [], 'D': ['E'], 'E': [] }.
+def dependency_tree_for_dev( salomexd_dir ):
     """
-
-    salomexd_dir = os.path.join(directory,DFILES_DIR)
+    Same than dependency_tree except that input is directory containing all salomexd files. Symetric to get_depends_on_list method
+    """
     logger.debug('Build dependency tree for extensions in %s', salomexd_dir)
 
     tree = {}
@@ -260,6 +243,28 @@ def dependency_tree(directory):
 
     logger.debug('Dependency tree: %s', tree)
     return tree
+
+def dependency_tree( directory ):
+    r"""
+    Create a dependency tree for all salome extensions
+    installed in the given directory.
+
+    Args:
+        directory - the given directory (this directory contain DFILES_DIR (ext_mng/metadata), this directory contain all salomexd files)
+
+    Returns:
+        A dictionary like that for extensions A, B, C, D and E:
+          A
+         /|\
+        / B D
+        \/ \/
+        C   E
+
+        { 'A': ['B', 'C', 'D'], 'B': ['C', 'E'], 'C': [], 'D': ['E'], 'E': [] }.
+    """
+
+    salomexd_dir = os.path.join(directory,DFILES_DIR)
+    return dependency_tree_for_dev( salomexd_dir )
 
 def ext_dependency_tree( salomexd_files_dir, ext_name ):
     r"""
@@ -317,7 +322,7 @@ def ext_info_dict(directory):
         directory - the given ext install directory.
 
     Returns:
-        A dictionary {name: [descr, author, components, size]}.
+        A dictionary {name: {salomexd_content}}.
     """
 
     salomexd_dir = os.path.join(directory, DFILES_DIR)
@@ -335,26 +340,65 @@ def ext_info_dict(directory):
         # Collect salomexd info
         salomexd_content = read_salomexd(salomexd_file)
 
+        ext_info[ext_name] = salomexd_content
+        ext_info[ext_name]["size"] = size
+
+    logger.debug('Installed extensions info dict: %s', ext_info)
+    return ext_info
+
+def ext_info_list(directory):
+    r"""
+    Get installed salome extensions info.
+
+    Args:
+        directory - the given ext install directory.
+
+    Returns:
+        A dictionary {name: [descr, author, components, size, version, suffix]}.
+    """
+
+    info_dict = ext_info_dict(directory)
+
+    ext_info = {}
+    for ext_name in info_dict:
+
         descr = ''
-        if EXTDESCR_KEY in salomexd_content:
-            descr = salomexd_content[EXTDESCR_KEY]
+        if EXTDESCR_KEY in info_dict[ext_name]:
+            descr = info_dict[ext_name][EXTDESCR_KEY]
             logger.debug('descr: %s', descr)
 
         author = ''
-        if EXTAUTHOR_KEY in salomexd_content:
-            author = salomexd_content[EXTAUTHOR_KEY]
+        if EXTAUTHOR_KEY in info_dict[ext_name]:
+            author = info_dict[ext_name][EXTAUTHOR_KEY]
             logger.debug('author: %s', author)
 
         components = ''
-        if EXTCOMPONENT_KEY in salomexd_content:
-            components = ', '.join(comp_interaction_treat(salomexd_content[EXTCOMPONENT_KEY]))
+        if EXTCOMPONENT_KEY in info_dict[ext_name]:
+            components = ', '.join(comp_interaction_treat(info_dict[ext_name][EXTCOMPONENT_KEY]))
             logger.debug('components: %s', components)
 
-        ext_info[ext_name] = [descr, author, components, size]
+        version = ''
+        if EXTVERSION_KEY in info_dict[ext_name]:
+            version = info_dict[ext_name][EXTVERSION_KEY]
+            logger.debug('version: %s', version)
+
+        suffix = 1
+        if EXTSUFFIX_KEY in info_dict[ext_name]:
+            suffix = info_dict[ext_name][EXTSUFFIX_KEY]
+            logger.debug('suffix: %s', suffix)
+
+        size = 0
+        if "size" in info_dict[ext_name]:
+            size = info_dict[ext_name]["size"]
+            logger.debug('size: %s', size)
+        else:
+            logger.error(f'size of {ext_name} is not received')
+            return None
+
+        ext_info[ext_name] = [descr, author, components, size, version, suffix]
 
     logger.debug('Installed extensions info: %s', ext_info)
     return ext_info
-
 
 def ext_by_dependants(dep_tree, depends_on=None):
     r"""

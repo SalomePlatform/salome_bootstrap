@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #  -*- coding: iso-8859-1 -*-
-# Copyright (C) 2022-2025  CEA, EDF, OPEN CASCADE
+# Copyright (C) 2022-2026  CEA, EDF, OPEN CASCADE
 #
 # This library is free software; you can redistribute it and/or
 # modify it under the terms of the GNU Lesser General Public
@@ -23,23 +23,19 @@
 # \brief Module that provides services to launch SALOME
 #
 
-import sys, os, string, glob, time, pickle, re
-import setenv
-from server import process_id, Server
-import json
-import subprocess
-from salomeContextUtils import ScriptAndArgsObjectEncoder
-import runSalomeNoServer
-import runSalomeCommon
-import platform
-import runSalomeOnDemand
-from launchConfigureParser import verbosity_nam
 import logging
+import os
+import subprocess
+import sys
+
+import runSalomeCommon
+import runSalomeNoServer
+import setenv
+from killSalome import killAllPorts
+from launchConfigureParser import verbosity_nam
+from server import process_id
 logger = logging.getLogger()
 
-# -----------------------------------------------------------------------------
-
-from killSalome import killAllPorts
 
 def kill_salome(args):
     """
@@ -195,8 +191,8 @@ def main(exeName=None):
                     logger.debug("An input Study has been specified {} -> pass it with PATH_TO_STUDY_FILE_TO_INITIATE env var".format(toopen))
             if 'pyscript' in args:
                 toimport = args['pyscript']
-    from salomeContextUtils import formatScriptsAndArgs
     from addToKillList import addToKillList
+    from salomeContextUtils import formatScriptsAndArgs
     command = formatScriptsAndArgs(toimport, escapeSpaces=True)
     if command:
         logger.debug("Launching following shell command : {}".format(str(command)))
@@ -210,21 +206,22 @@ def main(exeName=None):
 
 def foreGround(args, ior_fakens_filename):
     # --
-    import os
     gui_detected = False
     dt = 0.1
     nbtot = 200
     nb = 0
     if ior_fakens_filename is None:
-        logger.warn("No file set to host IOR of the fake naming server")
+        logger.warning("No file set to host IOR of the fake naming server")
         return
     if not os.path.exists(ior_fakens_filename):
-        logger.warn("No file {} set to host IOR of the fake naming server does not exit !")
+        logger.warning("No file {} set to host IOR of the fake naming server does not exit !")
         return
-    import CORBA
-    #import Engines
-    #import SALOME
+    import psutil
     from time import sleep
+    import CORBA
+    # do not comment following lines to downcast safely orb.string_to_object(ior_fakens.Resolve("/Kernel/Session").decode())
+    import Engines
+    import SALOME
     orb = CORBA.ORB_init([''], CORBA.ORB_ID)
     ior_fakens = None
     session = None
@@ -247,6 +244,11 @@ def foreGround(args, ior_fakens_filename):
         logger.debug("Unfortunately Session not found into {} : Sleep and retry. {}/{}".format(ior_fakens_filename,nb,nbtot))
         if nb == nbtot:
             break
+
+    if session is None:
+        logger.debug("Couldn't find /Kernel/Session in the child process. Return.")
+        return
+
     nb = 0
     # --
     # Wait until gui is arrived
@@ -270,6 +272,7 @@ def foreGround(args, ior_fakens_filename):
         pass
     # --
     if not gui_detected:
+        logger.debug("Couldn't find active GUI in the current session. Return.")
         return
     # --
     from salome_utils import getPortNumber
@@ -278,9 +281,21 @@ def foreGround(args, ior_fakens_filename):
     dt = 1.0
     try:
         while 1:
+            alive = psutil.pid_exists(session_pid)
+            if not alive:
+                logger.debug("pid {} does not exist anymore".format(session_pid))
+                # break to call killProcessSSL when the pid of
+                # SALOME_Session_Server_No_Server does not exist anymore
+                break
             try:
                 status = session.GetStatSession()
                 assert status.activeGUI
+            except CORBA.TRANSIENT:
+                # do not break in case of network lost
+                logger.debug("Network lost!!!!!!!!! CORBA.TRANSIENT")
+            except CORBA.COMM_FAILURE:
+                # do not break in case of comm failure
+                logger.debug("Network lost!!!!!!!!! CORBA.COMM_FAILURE")
             except Exception:
                 logger.debug("Process of the session under monitoring {} has vanished !".format(session_pid))
                 break
