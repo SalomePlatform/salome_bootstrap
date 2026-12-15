@@ -38,7 +38,7 @@ import os
 import sys
 from traceback import format_exc
 
-from .extension_utilities import logger, \
+from .extension_utilities import get_logger, \
     SALOME_EXTDIR, DFILE_EXT, EXTDEPENDSON_KEY, EXTDESCR_KEY, EXTAUTHOR_KEY, EXTCOMPONENT_KEY, DFILES_DIR, EXTVERSION_KEY, EXTSUFFIX_KEY, \
     isvalid_dirname, find_salomexc, list_files_ext, read_salomexd, comp_interaction_treat
 
@@ -83,7 +83,7 @@ def dir_size(directory):
         Size of the directory.
     """
 
-    logger.debug('Get the size of %s', directory)
+    get_logger().debug('Get the size of %s', directory)
 
     total_size = 0
     for root, _, files in os.walk(directory):
@@ -94,7 +94,7 @@ def dir_size(directory):
 
             total_size += os.path.getsize(itempath)
 
-    logger.debug('The size of %s: %s', directory, total_size)
+    get_logger().debug('The size of %s: %s', directory, total_size)
     return total_size
 
 
@@ -114,7 +114,7 @@ def dir_size_str(directory, format_in_bytes=False):
     size = dir_size(directory)
     size_str = size_to_str(size, format_in_bytes)
 
-    logger.debug('The size of %s: %s', directory, size_str)
+    get_logger().debug('The size of %s: %s', directory, size_str)
     return size_str
 
 
@@ -130,7 +130,7 @@ def size_bylist(root_dir, salomexc):
         The total size of listed files.
     """
 
-    logger.debug('Calcualate the total size of files inside %s listed in %s...',
+    get_logger().debug('Calcualate the total size of files inside %s listed in %s...',
         root_dir, salomexc)
 
     try:
@@ -138,32 +138,32 @@ def size_bylist(root_dir, salomexc):
             total_size = 0
             for line in file:
                 path_to_file = os.path.join(root_dir, line.strip())
-                #logger.debug('Check the file %s...', path_to_file)
+                #get_logger().debug('Check the file %s...', path_to_file)
 
                 if os.path.isfile(path_to_file) and not os.path.islink(path_to_file):
                     size = os.path.getsize(path_to_file)
                     total_size += size
-                    logger.debug('%s size: %s', path_to_file, size)
+                    get_logger().debug('%s size: %s', path_to_file, size)
 
                 elif os.path.islink(path_to_file):
-                    logger.debug('%s is link. Skip.', path_to_file)
+                    get_logger().debug('%s is link. Skip.', path_to_file)
                     continue
 
                 elif os.path.isdir(path_to_file):
-                    logger.warning('Directories are not expected to be listed in %s file! '
+                    get_logger().warning('Directories are not expected to be listed in %s file! '
                         'Skip.',
                         salomexc)
                     continue
 
                 else:
-                    logger.warning('Unexpected path %s '
+                    get_logger().warning('Unexpected path %s '
                         'is not a file, link or directory. Skip.',
                         path_to_file)
 
             return total_size
 
     except OSError:
-        logger.error(format_exc())
+        get_logger().error(format_exc())
 
     return None
 
@@ -187,7 +187,7 @@ def ext_size(install_dir, salomex_name):
     # Check if an extension with this name is installed
     salomexc = find_salomexc(install_dir, salomex_name)
     if not salomexc:
-        logger.error('Cannot calculate the size of %s extension!',
+        get_logger().error('Cannot calculate the size of %s extension!',
             salomex_name)
         return None
 
@@ -215,33 +215,33 @@ def ext_size_str(install_dir, salomex_name, format_in_bytes=False):
 
     size_str = size_to_str(size, format_in_bytes)
 
-    logger.debug('The size of %s: %s', salomex_name, size_str)
+    get_logger().debug('The size of %s: %s', salomex_name, size_str)
     return size_str
 
 def dependency_tree_for_dev( salomexd_dir ):
     """
     Same than dependency_tree except that input is directory containing all salomexd files. Symetric to get_depends_on_list method
     """
-    logger.debug('Build dependency tree for extensions in %s', salomexd_dir)
+    get_logger().debug('Build dependency tree for extensions in %s', salomexd_dir)
 
     tree = {}
     salomexd_files = list_files_ext(salomexd_dir, DFILE_EXT)
-    logger.debug('There are %s extensions in %s', len(salomexd_files), salomexd_dir)
+    get_logger().debug('There are %s extensions in %s', len(salomexd_files), salomexd_dir)
 
     for salomexd_file in salomexd_files:
         ext_name, _ = os.path.splitext(os.path.basename(salomexd_file))
 
-        logger.debug('Check dependencies for %s...', salomexd_file)
+        get_logger().debug('Check dependencies for %s...', salomexd_file)
         salomexd_content = read_salomexd(salomexd_file)
 
         if EXTDEPENDSON_KEY in salomexd_content:
             depends_on = salomexd_content[EXTDEPENDSON_KEY]
             depends_on_no_version = [ext["name"] for ext in depends_on ]
-            logger.debug('List of dependencies: %s', depends_on_no_version)
+            get_logger().debug('List of dependencies: %s', depends_on_no_version)
 
             tree[ext_name] = depends_on_no_version
 
-    logger.debug('Dependency tree: %s', tree)
+    get_logger().debug('Dependency tree: %s', tree)
     return tree
 
 def dependency_tree( directory ):
@@ -311,7 +311,7 @@ def get_depends_on_list( ext_list, salomexd_files_dir = ""):
             tree.update(ext_dependency_tree(salomexd_files_dir,module_name))
         return ext_by_dependants(tree)
     else:
-        logger.error(f"salomexd files directory \"{salomexd_files_dir}\" not found!!")
+        get_logger().error(f"salomexd files directory \"{salomexd_files_dir}\" not found!!")
         return None
 
 def ext_info_dict(directory):
@@ -326,11 +326,11 @@ def ext_info_dict(directory):
     """
 
     salomexd_dir = os.path.join(directory, DFILES_DIR)
-    logger.debug('Build info dictionary for extensions in %s', salomexd_dir)
+    get_logger().debug('Build info dictionary for extensions in %s', salomexd_dir)
 
     ext_info = {}
     salomexd_files = list_files_ext(salomexd_dir, DFILE_EXT)
-    logger.debug('There are %s extensions in %s', len(salomexd_files), salomexd_dir)
+    get_logger().debug('There are %s extensions in %s', len(salomexd_files), salomexd_dir)
 
     for salomexd_file in salomexd_files:
         # Collect size info
@@ -343,7 +343,7 @@ def ext_info_dict(directory):
         ext_info[ext_name] = salomexd_content
         ext_info[ext_name]["size"] = size
 
-    logger.debug('Installed extensions info dict: %s', ext_info)
+    get_logger().debug('Installed extensions info dict: %s', ext_info)
     return ext_info
 
 def ext_info_list(directory):
@@ -365,39 +365,39 @@ def ext_info_list(directory):
         descr = ''
         if EXTDESCR_KEY in info_dict[ext_name]:
             descr = info_dict[ext_name][EXTDESCR_KEY]
-            logger.debug('descr: %s', descr)
+            get_logger().debug('descr: %s', descr)
 
         author = ''
         if EXTAUTHOR_KEY in info_dict[ext_name]:
             author = info_dict[ext_name][EXTAUTHOR_KEY]
-            logger.debug('author: %s', author)
+            get_logger().debug('author: %s', author)
 
         components = ''
         if EXTCOMPONENT_KEY in info_dict[ext_name]:
             components = ', '.join(comp_interaction_treat(info_dict[ext_name][EXTCOMPONENT_KEY]))
-            logger.debug('components: %s', components)
+            get_logger().debug('components: %s', components)
 
         version = ''
         if EXTVERSION_KEY in info_dict[ext_name]:
             version = info_dict[ext_name][EXTVERSION_KEY]
-            logger.debug('version: %s', version)
+            get_logger().debug('version: %s', version)
 
         suffix = 1
         if EXTSUFFIX_KEY in info_dict[ext_name]:
             suffix = info_dict[ext_name][EXTSUFFIX_KEY]
-            logger.debug('suffix: %s', suffix)
+            get_logger().debug('suffix: %s', suffix)
 
         size = 0
         if "size" in info_dict[ext_name]:
             size = info_dict[ext_name]["size"]
-            logger.debug('size: %s', size)
+            get_logger().debug('size: %s', size)
         else:
-            logger.error(f'size of {ext_name} is not received')
+            get_logger().error(f'size of {ext_name} is not received')
             return None
 
         ext_info[ext_name] = [descr, author, components, size, version, suffix]
 
-    logger.debug('Installed extensions info: %s', ext_info)
+    get_logger().debug('Installed extensions info: %s', ext_info)
     return ext_info
 
 def ext_by_dependants(dep_tree, depends_on=None):
@@ -421,10 +421,10 @@ def ext_by_dependants(dep_tree, depends_on=None):
         returns ['A', 'B', 'D', 'C', 'E'].
     """
 
-    logger.debug('dep_tree: %s, depends_on: %s', dep_tree, depends_on)
+    get_logger().debug('dep_tree: %s, depends_on: %s', dep_tree, depends_on)
 
     if not dep_tree:
-        logger.debug('Dependency tree is empty! Return')
+        get_logger().debug('Dependency tree is empty! Return')
         return []
 
     # Check if we've got a default value
@@ -441,16 +441,16 @@ def ext_by_dependants(dep_tree, depends_on=None):
         if not is_selected:
             dep_set = set(dependendants)
             intersection = dep_set & depends_on
-            logger.debug('ext: %s, dep_set: %s, intersection: %s', ext, dep_set, intersection)
+            get_logger().debug('ext: %s, dep_set: %s, intersection: %s', ext, dep_set, intersection)
             is_selected = intersection == dep_set
 
         if is_selected:
             cur_depends_on.add(ext)
 
     # Check collected dependencies
-    logger.debug('cur_depends_on: %s', cur_depends_on)
+    get_logger().debug('cur_depends_on: %s', cur_depends_on)
     if not cur_depends_on:
-        logger.warning(
+        get_logger().warning(
             'Extensions in the tree doesnt rely on any other extensions! Return all of them')
         return [ext for ext, _ in dep_tree.items()]
 
@@ -460,7 +460,7 @@ def ext_by_dependants(dep_tree, depends_on=None):
         res_extensions.append(ext)
         del dep_tree[ext]
 
-    logger.debug('res_extensions: %s', res_extensions)
+    get_logger().debug('res_extensions: %s', res_extensions)
 
     # Get extensions from the next dependency level of the tree
     cur_depends_on |= depends_on
@@ -478,12 +478,12 @@ def ext_by_name(directory):
         A list of extensions names sorted by name.
     """
 
-    logger.debug('directory: %s', directory)
+    get_logger().debug('directory: %s', directory)
     salomexd_dir = os.path.join(directory, DFILES_DIR)
 
     # Get ext files
     salomexd_files = list_files_ext(salomexd_dir, DFILE_EXT)
-    logger.debug('There are %s extensions in %s', len(salomexd_files), salomexd_dir)
+    get_logger().debug('There are %s extensions in %s', len(salomexd_files), salomexd_dir)
 
     # Get ext names
     res_names = []
@@ -493,7 +493,7 @@ def ext_by_name(directory):
 
     # Sort
     res_names.sort()
-    logger.debug('Installed extensions: %s', res_names)
+    get_logger().debug('Installed extensions: %s', res_names)
 
     return res_names
 
@@ -518,7 +518,7 @@ def ext_canremove_flags(directory):
         We can remove only A here, because we don't have any other modules depend on it.
     """
 
-    logger.debug('directory: %s', directory)
+    get_logger().debug('directory: %s', directory)
 
     dep_tree = dependency_tree(directory)
 
@@ -537,7 +537,7 @@ def ext_canremove_flags(directory):
     if 'Base' in dep_tree:
         res_dict['Base'] = False
 
-    logger.debug('res_dict: %s', res_dict)
+    get_logger().debug('res_dict: %s', res_dict)
 
     return res_dict
 
@@ -553,7 +553,7 @@ def get_ext_version(ext_name, root_dir = os.getenv("SALOME_APPLICATION_DIR")):
     """
 
     if not root_dir or not os.path.isdir(root_dir):
-        logger.error(f'Installation directory {root_dir} is not found')
+        get_logger().error(f'Installation directory {root_dir} is not found')
         return None
 
     salomexd_dir = os.path.join(root_dir, DFILES_DIR)
@@ -617,7 +617,7 @@ if __name__ == '__main__':
         dir_size_str(sys.argv[1])
         ext_tree = dependency_tree(sys.argv[1])
         ext_list = ext_by_dependants(ext_tree)
-        logger.info('ext_list: %s', ext_list)
+        get_logger().info('ext_list: %s', ext_list)
         ext_by_name(sys.argv[1])
         ext_info_dict(sys.argv[1])
         ext_canremove_flags(sys.argv[1])
@@ -625,7 +625,7 @@ if __name__ == '__main__':
         arg_1, arg_2 = sys.argv[1:] # pylint: disable=unbalanced-tuple-unpacking
         ext_size_str(arg_1, arg_2)
     else:
-        logger.error('You must provide all the arguments!')
-        logger.info(dir_size_str.__doc__)
-        logger.info(dependency_tree.__doc__)
-        logger.info(ext_size_str.__doc__)
+        get_logger().error('You must provide all the arguments!')
+        get_logger().info(dir_size_str.__doc__)
+        get_logger().info(dependency_tree.__doc__)
+        get_logger().info(ext_size_str.__doc__)
